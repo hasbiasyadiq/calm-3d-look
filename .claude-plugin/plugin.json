@@ -1,0 +1,16 @@
+{
+  "name": "calm-3d-look",
+  "version": "0.1.0",
+  "description": "The Calm 3D look for Three.js / WebGL scenes: painted lighting, colour grade, post-processing values, time-of-day palette, quality levels and phone performance rules measured on real devices.",
+  "license": "MIT",
+  "repository": "https://github.com/hasbiasyadiq/calm-3d-look",
+  "keywords": [
+    "threejs",
+    "webgl",
+    "3d",
+    "shaders",
+    "post-processing",
+    "mobile-performance",
+    "style-guide"
+  ]
+}

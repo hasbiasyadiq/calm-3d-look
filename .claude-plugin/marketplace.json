@@ -1,0 +1,17 @@
+{
+  "name": "calm-3d",
+  "owner": { "name": "hasbiasyadiq" },
+  "metadata": {
+    "description": "A standard look and phone performance rules for Three.js / WebGL 3D scenes."
+  },
+  "plugins": [
+    {
+      "name": "calm-3d-look",
+      "source": "./",
+      "description": "The Calm 3D look for Three.js / WebGL scenes: painted lighting, colour grade, post-processing values, time-of-day palette, quality levels and phone performance rules measured on real devices.",
+      "version": "0.1.0",
+      "license": "MIT",
+      "keywords": ["threejs", "webgl", "3d", "shaders", "post-processing", "mobile-performance", "style-guide"]
+    }
+  ]
+}
