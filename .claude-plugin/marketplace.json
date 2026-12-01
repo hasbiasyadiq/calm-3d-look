@@ -1,17 +1,33 @@
 {
   "name": "calm-3d",
-  "owner": { "name": "hasbiasyadiq" },
+  "owner": {
+    "name": "hasbiasyadiq"
+  },
   "metadata": {
-    "description": "A standard look and phone performance rules for Three.js / WebGL 3D scenes."
+    "description": "A standard look, build rules and phone performance rules for Three.js / WebGL 3D scenes."
   },
   "plugins": [
     {
       "name": "calm-3d-look",
       "source": "./",
-      "description": "The Calm 3D look for Three.js / WebGL scenes: painted lighting, colour grade, post-processing values, time-of-day palette, quality levels and phone performance rules measured on real devices.",
-      "version": "0.1.0",
+      "description": "The Calm 3D toolkit for Three.js / WebGL scenes: one shared look (lighting, colour grade, post-processing, quality levels, phone rules) plus standard ways to build landscape and paths, rocks, trees and plants, water, fish and creatures, and calm UI and mini-games.",
+      "version": "0.2.0",
       "license": "MIT",
-      "keywords": ["threejs", "webgl", "3d", "shaders", "post-processing", "mobile-performance", "style-guide"]
+      "keywords": [
+        "3d",
+        "creatures",
+        "mobile-performance",
+        "post-processing",
+        "procedural",
+        "shaders",
+        "style-guide",
+        "terrain",
+        "threejs",
+        "ui",
+        "vegetation",
+        "water",
+        "webgl"
+      ]
     }
   ]
 }

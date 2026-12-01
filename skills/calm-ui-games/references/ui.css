@@ -1,0 +1,281 @@
+/* Calm UI: design tokens and copy-ready CSS for the core components.
+   Every value is Calm koi-pond's (src/ui.css, index.html). Game classes are renamed from Calm's
+   .fish-* / .fc-* to .game-* so they fit any mini-game. lil-gui must be imported first:
+   its stylesheet goes in before this one, so equal-specificity rules here win. */
+
+:root {
+  --forest: #0f5132;
+  --forest-2: #1d6b45;
+  --mint: #b7d9c1;
+  --ivory: #faf9f4;
+  --card: #fdfcf8;
+  --stone: #d6d3c8;
+  --track: #e6e4dc;
+  --ink: #26332b;
+  --ink-soft: #5d6b62;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --sans: -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 24px 60px -18px rgba(15, 81, 50, 0.35), 0 6px 18px rgba(15, 81, 50, 0.08);
+  --shadow-card: 0 1px 0 #fff inset, 0 8px 22px -12px rgba(15, 81, 50, 0.28), 0 1px 3px rgba(15, 81, 50, 0.06);
+  --btn-primary: linear-gradient(180deg, #2f7a43, #1d6038);
+  --btn-alert: linear-gradient(180deg, #e0663a, #c2491f);
+  --paper: linear-gradient(165deg, rgba(252, 248, 238, 0.97), rgba(243, 235, 216, 0.96));
+  --paper-border: 1px solid rgba(196, 172, 124, 0.38);
+}
+
+/* page shell (index.html) */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1a12; overscroll-behavior: none; }
+canvas { display: block; width: 100vw; height: 100vh; touch-action: none; -webkit-user-select: none; user-select: none; }
+
+/* ------------------------------------------------------------------ HUD buttons and the toolbar pill */
+.hud-btn {
+  position: fixed; top: max(16px, env(safe-area-inset-top)); height: 38px; padding: 0 16px;
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid rgba(15, 81, 50, 0.08); border-radius: 999px;
+  background: rgba(250, 249, 244, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  color: var(--forest); font: 600 13px var(--sans); letter-spacing: 0.01em;
+  box-shadow: 0 10px 24px -12px rgba(15, 81, 50, 0.45), 0 1px 0 #fff inset;
+  cursor: pointer; transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.hud-btn:hover { background: #fff; }
+.hud-btn:active { transform: scale(0.97); }
+.hud-btn[aria-pressed='true'] { background: var(--forest); color: var(--ivory); border-color: transparent; }
+.hud-btn[hidden] { display: none; }
+.hud-btn .ico { display: block; flex: none; }
+
+.hud-bar { position: fixed; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); }
+.hud-group {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px;
+  background: rgba(250, 249, 244, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 81, 50, 0.08);
+  box-shadow: 0 12px 28px -14px rgba(15, 81, 50, 0.5), 0 1px 0 #fff inset;
+}
+.hud-group .hud-btn {
+  position: relative; top: auto; width: 32px; height: 32px; padding: 0; justify-content: center;
+  border: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  color: var(--forest); font-size: 15px; line-height: 1;
+}
+.hud-group .hud-btn:hover { background: rgba(15, 81, 50, 0.07); }
+.hud-group .hud-btn[aria-pressed='true'] { background: var(--forest); color: var(--ivory); box-shadow: 0 3px 8px -3px rgba(15, 81, 50, 0.55); }
+/* fold toggle: a quiet chevron after a hairline */
+.hud-group .hud-toggle { width: 26px; margin-left: 3px; color: var(--ink-soft); font: 600 15px/1 var(--sans); }
+.hud-group .hud-toggle::before { content: ''; position: absolute; left: -3px; top: 8px; bottom: 8px; width: 1px; background: rgba(15, 81, 50, 0.14); }
+.hud-group.collapsed .hud-btn:not(.hud-toggle) { display: none; }
+.hud-group.collapsed .hud-toggle { width: 32px; margin-left: 0; font-size: 14px; }
+.hud-group.collapsed .hud-toggle::before { display: none; }
+
+/* settings button, top right; fades to 20% in full screen */
+.settings-btn { right: max(16px, env(safe-area-inset-right)); width: 40px; height: 40px; padding: 0; justify-content: center; z-index: 21; transition: opacity 0.25s ease; }
+.settings-btn[aria-pressed='true'] { background: var(--forest); color: var(--ivory); }
+.fs-clean .settings-btn { opacity: 0.2; }
+.fs-clean .settings-btn:hover, .fs-clean .settings-btn:focus-visible, .fs-clean .settings-btn[aria-pressed='true'] { opacity: 1; }
+
+/* tips button, bottom left */
+.tips-btn { top: auto; left: max(16px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); width: 40px; height: 40px; padding: 0; justify-content: center; z-index: 21; }
+.tips-btn[aria-pressed='true'] { background: var(--forest); color: var(--ivory); }
+
+/* ------------------------------------------------------------------ hint and toast (both .hud) */
+.hud {
+  position: fixed; left: 50%; transform: translateX(-50%); padding: 9px 18px; border-radius: 999px;
+  background: rgba(250, 249, 244, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  color: #3a473f; font: 500 12.5px/1.4 var(--sans); letter-spacing: 0.01em;
+  box-shadow: 0 12px 30px -14px rgba(15, 81, 50, 0.45); border: 1px solid rgba(15, 81, 50, 0.07);
+  pointer-events: none; transition: opacity 1.2s ease; white-space: nowrap;
+  max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
+}
+.hud b { color: var(--forest); font-weight: 600; }
+#toast { top: max(66px, calc(env(safe-area-inset-top) + 50px)); opacity: 0; }
+#hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 48px); transition: opacity 0.8s ease; }
+#hint kbd, .keys-card kbd {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 5px; background: rgba(15, 81, 50, 0.09); color: var(--forest); font: 600 11px var(--sans);
+  border: 1px solid rgba(15, 81, 50, 0.12); border-bottom-width: 2px;
+}
+
+/* ------------------------------------------------------------------ tips / shortcuts card */
+.keys-card {
+  position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px); z-index: 30;
+  transform: translateY(8px); opacity: 0; pointer-events: none;
+  display: grid; grid-template-columns: auto auto; gap: 18px; padding: 14px 18px;
+  border-radius: 16px; background: rgba(250, 249, 244, 0.96); box-shadow: var(--shadow-panel); border: 1px solid rgba(15, 81, 50, 0.07);
+  font: 12px/1.2 var(--sans); color: var(--ink-soft); transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.keys-card.show { opacity: 1; transform: none; pointer-events: auto; }
+.keys-col { display: flex; flex-direction: column; gap: 6px; }
+.keys-col > div { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.keys-col span { min-width: 74px; color: var(--ink); font-weight: 600; }
+.keys-head { font: 600 9.5px var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--forest); opacity: 0.7; margin-bottom: 2px; }
+.keys-col.keys-grid { display: grid; grid-template-columns: auto auto; column-gap: 16px; row-gap: 6px; align-content: start; }
+.keys-col.keys-grid .keys-head { grid-column: 1 / -1; }
+
+/* full screen: just the scene (the toast stays, for the "how to exit" note) */
+.fs-clean .hud-bar, .fs-clean .timeline, .fs-clean #hint, .fs-clean .tips-btn, .fs-clean .keys-card { display: none !important; }
+
+/* ------------------------------------------------------------------ settings panel (lil-gui + .calm-panel) */
+.lil-gui {
+  --background-color: transparent; --text-color: var(--ink); --title-background-color: transparent; --title-text-color: var(--ink);
+  --widget-color: var(--track); --hover-color: #dedbd1; --focus-color: #d4d1c6; --number-color: var(--forest); --string-color: var(--forest);
+  --font-size: 13px; --input-font-size: 12px; --font-family: var(--sans); --font-family-mono: var(--mono);
+  --padding: 6px; --spacing: 8px; --widget-height: 30px; --title-height: 40px; --name-width: 42%;
+  --slider-input-width: 24%; --slider-input-min-width: 46px; --color-input-width: 30%;
+  --widget-border-radius: 999px; --checkbox-size: 22px; --scrollbar-width: 6px;
+}
+.lil-gui.lil-root > .lil-title { display: none; }            /* the settings button opens it */
+.lil-gui.lil-root.lil-closed { display: none; }
+.lil-gui.lil-root.lil-auto-place { top: calc(max(16px, env(safe-area-inset-top)) + 50px) !important; right: max(16px, env(safe-area-inset-right)) !important; max-height: calc(100vh - 150px); }
+.lil-gui.lil-root.calm-panel {
+  width: 320px; max-width: calc(100vw - 32px); padding-bottom: 8px; overflow: visible;
+  background: var(--paper); border: var(--paper-border); border-radius: 26px;
+  box-shadow: 0 1px 0 #fff inset, 0 30px 60px -20px rgba(40, 50, 20, 0.45), 0 6px 16px rgba(80, 60, 20, 0.08);
+}
+.calm-panel::before {          /* soft sunbeams across the paper */
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background: repeating-linear-gradient(118deg, rgba(255, 255, 255, 0) 0 46px, rgba(255, 255, 255, 0.4) 62px, rgba(255, 255, 255, 0) 78px 130px);
+}
+.calm-panel > .lil-children { position: relative; z-index: 1; padding: 14px 12px 4px !important; }
+/* rows */
+.lil-gui .lil-controller { padding: 3px 10px; margin: 2px 0; min-height: 36px; }
+.lil-gui .lil-controller .lil-name { color: #3a473f; font-size: 12.5px; font-weight: 500; }
+.lil-gui .lil-controller .lil-name::first-letter { text-transform: uppercase; }
+.lil-gui input[type='text'], .lil-gui input[type='number'] {
+  height: 28px; border-radius: 999px; background: #f0eee7; box-shadow: inset 0 1px 2px rgba(15, 81, 50, 0.08);
+  color: var(--forest); font: 500 11.5px var(--mono); text-align: center; padding: 0 6px; border: 0;
+}
+.lil-gui input[type='text']:focus, .lil-gui input[type='number']:focus { background: #fff; box-shadow: 0 0 0 2px var(--mint); }
+/* sliders: thin track, forest fill, round knob */
+.lil-gui .lil-controller.lil-number .lil-slider { height: 6px; margin: 0 16px 0 2px; background: var(--track); border-radius: 999px; overflow: visible; align-self: center; box-shadow: inset 0 1px 1px rgba(15, 81, 50, 0.08); }
+.lil-gui .lil-controller.lil-number .lil-fill { position: relative; height: 100%; border: 0; border-radius: 999px; background: linear-gradient(90deg, var(--forest-2), var(--forest)); }
+.lil-gui .lil-controller.lil-number .lil-fill::after {
+  content: ''; position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; border-radius: 50%; transform: translateY(-50%);
+  background: #fff; box-shadow: 0 2px 6px rgba(15, 81, 50, 0.28), 0 0 0 1px rgba(15, 81, 50, 0.08); transition: transform 0.15s ease;
+}
+.lil-gui .lil-controller.lil-number .lil-slider:hover .lil-fill::after { transform: translateY(-50%) scale(1.12); }
+/* checkboxes become switches */
+.lil-gui .lil-controller.lil-boolean .lil-widget { justify-content: flex-end; padding-right: 2px; }
+.lil-gui input[type='checkbox'] { -webkit-appearance: none; appearance: none; position: relative; width: 40px; height: 23px; border-radius: 999px; background: #e1dfd6; box-shadow: inset 0 1px 2px rgba(15, 81, 50, 0.12); cursor: pointer; transition: background 0.2s ease; }
+.lil-gui input[type='checkbox']::before { content: '' !important; position: absolute; top: 2.5px; left: 2.5px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(15, 81, 50, 0.25); transition: transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1.2); font-size: 0 !important; }
+.lil-gui input[type='checkbox']:checked { background: var(--forest); }
+.lil-gui input[type='checkbox']:checked::before { transform: translateX(17px); }
+.lil-gui input[type='checkbox']:focus { box-shadow: 0 0 0 3px rgba(183, 217, 193, 0.7); }
+/* function buttons */
+.lil-gui .lil-controller.lil-function button { height: 34px; border-radius: 999px; background: var(--forest); color: var(--ivory); font: 600 12.5px var(--sans); box-shadow: 0 6px 14px -6px rgba(15, 81, 50, 0.55); }
+.lil-gui .lil-controller.lil-function button .lil-name { color: inherit; }
+.lil-gui .lil-controller.lil-function button:hover { background: var(--forest-2); }
+/* segmented control: one shared track, only the chosen option is a pill (values from Calm's top-card variant) */
+.seg { display: flex; width: 100%; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(232, 224, 204, 0.55); box-shadow: inset 0 1px 2px rgba(110, 85, 40, 0.1); }
+.seg button { flex: 1; height: 26px; border: 0; border-radius: 9px; background: transparent; color: #6b766d; font: 500 11.5px/1 var(--sans); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.seg button:hover { color: #1f4a32; }
+.seg button.on { color: #fff; font-weight: 600; background: var(--btn-primary); box-shadow: 0 3px 8px -3px rgba(20, 80, 40, 0.55); }
+.seg button.current:not(.on) { background: rgba(255, 255, 255, 0.85); color: #1d5a33; box-shadow: inset 0 0 0 1px rgba(47, 122, 67, 0.45); } /* Auto: level in use */
+.lil-gui .lil-controller.lil-option.segmented .lil-widget > :not(.seg) { display: none; }
+/* top card + divider */
+.calm-panel .top-card { display: flex; flex-direction: column; margin: 0; padding: 8px 10px; gap: 8px; border-radius: 18px; background: rgba(255, 255, 255, 0.5); border: 1px solid rgba(196, 172, 124, 0.25); box-shadow: 0 1px 0 #fff inset; }
+.panel-divider { display: flex; align-items: center; gap: 8px; margin: 10px 26px; }
+.panel-divider span { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(196, 168, 122, 0), rgba(196, 168, 122, 0.8)); }
+.panel-divider span:last-child { transform: scaleX(-1); }
+.panel-divider i { width: 7px; height: 7px; border: 1.3px solid #c4a87a; transform: rotate(45deg); }
+/* section rows: icon, name, watercolour vignette, chevron */
+.lil-gui.calm-panel .lil-gui.calm-row { margin: 0 0 6px; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg, #fdfaf2, #f6efe0); border: 1px solid rgba(176, 152, 108, 0.24); box-shadow: 0 1px 0 #fff inset, 0 3px 8px -5px rgba(110, 85, 40, 0.38); }
+.lil-gui.calm-panel .lil-gui.calm-row > .lil-title { position: relative; display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 14px 0 12px; background: transparent; border: 0; font: 600 14px/1 var(--sans); color: #1f3328; }
+.lil-gui.calm-panel .lil-gui.calm-row > .lil-title::before { content: '' !important; order: 3; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; opacity: 0.7; transform: rotate(45deg); transition: transform 0.2s ease; }
+.lil-gui.calm-panel .lil-gui.calm-row.lil-closed > .lil-title::before { transform: rotate(-45deg); }
+.calm-row .f-ico { display: flex; position: relative; z-index: 1; }
+.calm-row .f-name { flex: 1; position: relative; z-index: 1; }
+.calm-row .f-deco { position: absolute; top: 2px; bottom: 2px; right: 30px; width: 124px; pointer-events: none; background: no-repeat right center / contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+.lil-gui.calm-panel .lil-gui.calm-row > .lil-children { background: rgba(255, 255, 255, 0.4); padding: 4px 6px 8px; border: 0; }
+
+/* ------------------------------------------------------------------ calm game: one slim pill HUD */
+body.playing #hint { opacity: 0 !important; }
+.game-ui { position: fixed; left: 50%; transform: translateX(-50%); z-index: 32; display: none; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 60px); max-width: calc(100vw - 32px); }
+.game-ui.show { display: block; }
+.game-ui.show.caught { display: none; }               /* the card is the whole UI while it's up */
+.game-panel { display: flex; align-items: center; gap: 10px; padding: 5px; border-radius: 999px; background: rgba(250, 249, 244, 0.9); box-shadow: 0 8px 22px -12px rgba(15, 81, 50, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.game-exit { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; background: rgba(15, 81, 50, 0.08); color: var(--ink-soft); }
+.game-exit svg { width: 14px; height: 14px; }
+.game-exit:hover { color: var(--forest); background: rgba(15, 81, 50, 0.14); }
+.game-msg { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 170px; }
+.game-text { font: 500 13px/1.25 var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-text:empty { display: none; }
+.game-count { font: 500 11px/1 var(--sans); color: var(--ink-soft); }
+.game-count:empty, .game-ui.reeling .game-count { display: none; }
+.game-panel:has(.game-act[hidden]):not(:has(.game-text:not(:empty))) { display: none; }  /* nothing to say, no button: no pill */
+.game-bar { display: none; width: 120px; height: 4px; border-radius: 4px; background: rgba(15, 81, 50, 0.12); overflow: hidden; }
+.game-bar i { position: relative; display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, #7fe0cf, var(--forest-2)); transition: width 0.2s ease; overflow: hidden; }
+.game-ui.reeling .game-bar { display: block; }
+.game-ui.pull .game-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: game-shimmer 0.9s linear infinite; }
+@keyframes game-shimmer { from { background-position: -100% 0; } to { background-position: 200% 0; } }
+.game-act {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 84px; height: 38px; padding: 0 16px;
+  border: 0; border-radius: 999px; cursor: pointer; background: var(--btn-primary); color: #fff; font: 600 14px/1 var(--sans); letter-spacing: 0.01em;
+  box-shadow: 0 6px 14px -8px rgba(15, 81, 50, 0.7); touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: transform 0.12s ease, opacity 0.2s ease, background 0.2s ease;
+}
+.game-act:active { transform: scale(0.98); }
+.game-act:disabled { opacity: 0.55; cursor: default; }
+.game-act[hidden] { display: none; }
+.game-act.pulse { animation: game-pulse 0.7s ease-in-out infinite; background: var(--btn-alert); }
+@keyframes game-pulse { 50% { transform: scale(1.06); box-shadow: 0 10px 24px -10px rgba(194, 73, 31, 0.8), 0 0 0 5px rgba(224, 102, 58, 0.2); } }
+.game-reel { display: none; width: 18px; height: 18px; flex: none; }
+.game-ui.reeling .game-reel { display: block; }
+.game-ui.pull .game-reel { animation: game-spin 0.55s linear infinite; }
+.game-ui.fight .game-reel { animation: game-strain 0.28s ease-in-out infinite; }
+.game-ui.pull .game-act { background: linear-gradient(180deg, #276b3a, #174f2e); transform: scale(0.98); }
+.game-ui.fight .game-act { background: linear-gradient(180deg, #8a6a2e, #6d5222); animation: game-shake 0.28s ease-in-out infinite; }
+@keyframes game-spin { to { transform: rotate(360deg); } }
+@keyframes game-strain { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(12deg); } }
+@keyframes game-shake { 0%, 100% { transform: translateX(0) scale(0.98); } 25% { transform: translateX(-2px) scale(0.98); } 75% { transform: translateX(2px) scale(0.98); } }
+
+/* result card */
+.game-card {
+  position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(0.96); z-index: 33; display: none; opacity: 0;
+  width: min(300px, calc(100vw - 48px)); padding: 20px 20px 18px; border-radius: 22px; text-align: center;
+  background: linear-gradient(165deg, rgba(252, 248, 238, 0.98), rgba(243, 235, 216, 0.97)); border: var(--paper-border);
+  box-shadow: 0 30px 60px -20px rgba(40, 50, 20, 0.5); transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.game-card.show { display: block; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.gc-swatch { width: 76px; height: 26px; margin: 0 auto 12px; border-radius: 50% 40% 40% 50% / 50% 50% 50% 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 4px 10px -4px rgba(0, 0, 0, 0.3); }
+/* per-kind swatches: data-kind="..." with a CSS gradient each (Calm's koi swatches are in calm-creatures) */
+.game-card.first .gc-title::before { content: 'First catch'; display: block; width: max-content; margin: 0 auto 8px; padding: 4px 9px; border-radius: 999px; font: 600 10px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: #8a5a12; background: rgba(240, 190, 90, 0.28); }
+.gc-title { font: 500 24px/1.1 var(--serif); color: #1f3328; }
+.gc-sub { margin: 6px 0 16px; font: 500 13px/1.35 var(--sans); color: var(--ink-soft); }
+.gc-go { border: 0; cursor: pointer; padding: 11px 22px; border-radius: 999px; font: 600 14px/1 var(--sans); color: #fff; background: var(--btn-primary); box-shadow: 0 8px 18px -8px rgba(15, 81, 50, 0.65); }
+
+/* ------------------------------------------------------------------ loading screen (put in index.html <style> so it paints first) */
+#loader { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; overflow: hidden; background: #0f5f58 center / cover no-repeat; color: #fffdf6; font-family: var(--sans); transition: opacity 1.1s ease, visibility 1.1s; }
+#loader::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 38%, rgba(14, 96, 88, 0.25) 0%, rgba(10, 70, 64, 0.62) 55%, rgba(6, 44, 40, 0.86) 100%); }
+#loader.done { opacity: 0; visibility: hidden; }
+.ld-center { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px; }
+.ld-art { position: relative; width: min(50vmin, 260px); aspect-ratio: 1; margin-bottom: 22px; border-radius: 24%; overflow: hidden; box-shadow: 0 0 0 3px rgba(255, 253, 246, 0.55), 0 26px 60px -18px rgba(0, 30, 26, 0.75), 0 0 90px rgba(185, 224, 90, 0.18); animation: ld-rise 1.2s cubic-bezier(.2, .8, .2, 1) both; }
+.ld-art img { display: block; width: 100%; height: 100%; object-fit: cover; animation: ld-drift 20s ease-in-out infinite alternate; }
+@keyframes ld-rise { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+@keyframes ld-drift { from { transform: scale(1.02); } to { transform: scale(1.1) translate(-1.5%, 1%); } }
+.ld-title { margin: 0; font: 500 clamp(36px, 7vmin, 54px)/1 var(--serif); letter-spacing: 0.01em; text-shadow: 0 2px 18px rgba(0, 40, 34, 0.45); }
+.ld-tag { margin: 10px 0 26px; font-size: 11px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: #dff2b8; }
+.ld-progress { width: min(240px, 66vw); transition: opacity 0.4s ease; }
+.ld-bar { height: 3px; border-radius: 3px; background: rgba(255, 253, 246, 0.2); overflow: hidden; }
+#ld-fill { display: block; height: 100%; width: 3%; border-radius: 3px; background: linear-gradient(90deg, #b9e05a, #7fe0cf, #f7c6d6); transition: width 0.6s cubic-bezier(.2, .8, .2, 1); }
+#ld-step { margin: 10px 0 0; font-size: 12px; color: rgba(255, 253, 246, 0.78); min-height: 1.3em; }
+#ld-enter { position: absolute; bottom: 0; left: 50%; transform: translate(-50%, 8px); opacity: 0; pointer-events: none; padding: 12px 26px; border: 0; border-radius: 999px; white-space: nowrap; background: #fffdf6; color: #0e6b62; font: 600 14px var(--sans); letter-spacing: 0.02em; cursor: pointer; box-shadow: 0 14px 34px -12px rgba(0, 30, 26, 0.6); transition: opacity 0.5s ease, transform 0.5s ease; }
+#loader.ready .ld-progress { opacity: 0; }
+#loader.ready #ld-enter { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; animation: ld-breathe 2.4s ease-in-out 0.6s infinite; }
+@keyframes ld-breathe { 50% { box-shadow: 0 14px 34px -12px rgba(0, 30, 26, 0.6), 0 0 0 10px rgba(255, 253, 246, 0.14); } }
+
+/* ------------------------------------------------------------------ phones and small screens */
+@media (max-width: 600px), (pointer: coarse) {
+  .lil-gui.lil-root.calm-panel { width: 286px; border-radius: 22px; }
+  .calm-panel > .lil-children { padding: 12px 9px 2px !important; }
+  .lil-gui.lil-root.calm-panel.lil-auto-place { left: 0 !important; right: 0 !important; margin-left: auto !important; margin-right: auto !important; }  /* centred */
+  .lil-gui.calm-panel .lil-gui.calm-row { margin-bottom: 5px; border-radius: 14px; }
+  .lil-gui.calm-panel .lil-gui.calm-row > .lil-title { height: 36px; font-size: 13px; gap: 9px; }
+  .calm-row .f-deco { width: 100px; }
+  .seg button { font-size: 11px; }
+  #hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 40px); padding: 6px 14px; font-size: 12px; white-space: nowrap; }
+  .tips-btn { width: 36px; height: 36px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); }
+  .keys-card { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 88px); grid-template-columns: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-art, .ld-art img { animation: none; }
+  .game-ui.pull .game-reel, .game-ui.fight .game-reel, .game-ui.fight .game-act, .game-ui.pull .game-bar i::after { animation-duration: 2s; }
+}

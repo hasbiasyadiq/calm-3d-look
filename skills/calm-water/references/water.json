@@ -1,0 +1,175 @@
+{
+  "_about": "Standard water values from the Calm koi-pond app (Three.js r187). Units are metres and seconds. Colours are linear RGB unless marked hex. Quality-tier sizes (sim, substeps, caustics, reflection scale) live in ../../calm-3d-look/references/look.json -> qualityTiers and phoneOverrides.waterCaps; they are not repeated here.",
+
+  "simulation": {
+    "_source": "waterSim.ts",
+    "domainSize": 38,
+    "_domainNote": "one square texture covers the whole pond, 38 m across in Calm (DOMAIN size); cell = domainSize / res",
+    "stateTexture": "RGBA float: r height, g vertical velocity, b/a normal x/z. FloatType if OES_texture_float_linear + EXT_color_buffer_float, else HalfFloatType",
+    "fixedRateHz": 60,
+    "maxCatchUpSteps": 3,
+    "waveSpeed": 2.2,
+    "damping": 0.988,
+    "_dampingNote": "energy kept per 1/60 s; per substep use damping^(1/substeps)",
+    "kFormula": "k = min(0.48, (waveSpeed * dtSub / cell)^2)",
+    "heightLeak": 0.99985,
+    "wallRule": "ground height >= pondY - 0.03 is a wall; a wall neighbour returns the centre height (waves reflect)",
+    "normal": "normalize(hl - hr, 2 * cell, hd - hu), computed once after the substeps",
+    "ambientForcing": {
+      "_note": "added to velocity every substep, divided by substeps; p = uv * 24",
+      "swell":  { "freq": 0.35, "drift": [0.05, 0.08], "amp": 0.6e-5 },
+      "gust":   { "freq": 0.2,  "drift": [-0.06, -0.02], "smoothstep": [0.45, 0.85] },
+      "ripple": { "freq": 3.1,  "drift": [1.1, -0.7], "amp": 2.2e-5, "_note": "multiplied by gust" },
+      "windMul": "0.4 + weather.wind * 2.2"
+    },
+    "drops": {
+      "maxPerPass": 16,
+      "queueLimit": 64,
+      "shape": "height += (0.5 + 0.5 * cos(PI * d / radius)) * strength, d < radius",
+      "_sign": "negative strength = a dent, the usual splash",
+      "examples": {
+        "tapOnWater":      { "radius": 0.18, "strength": -0.045 },
+        "dragWake":        { "radius": "0.16 + min(speed * 0.012, 0.18)", "strength": "-min(0.004 + speed * 0.0016, 0.03) / sqrt(n)", "spacing": "n = min(8, ceil(dist / (radius * 0.6))), only when moved > 0.03 m" },
+        "fishGulp":        { "radius": "0.15 * max(0.4, sizeK)", "strength": "-0.022 * s * max(0.3, sizeK)" },
+        "fishingFloatCast":{ "radius": 0.2, "strength": -0.06 },
+        "fallingLeaf":     { "radius": 0.15, "strength": -0.006 },
+        "rainDrop":        { "radius": "0.1 + rand * 0.08", "strength": "-(0.003 + rand * 0.006)" },
+        "insectOnSurface": { "radius": 0.06, "strength": -0.0015, "chance": 0.35 },
+        "waterfallBase":   { "rate": "45 per second * flow", "radius": "0.2 + rand * 0.2", "strength": "-(0.006 + rand * 0.014)" }
+      }
+    }
+  },
+
+  "surface": {
+    "_source": "water.ts",
+    "meshSegments": "sim res / 2 (vertex shader lifts each vertex by sim height)",
+    "normalScale": 1.6,
+    "detail": 1.0,
+    "detailRipples": {
+      "_note": "three noise gradients on flow-advected coords, two phases cross-faded",
+      "octaves": [ { "freq": 6.1, "amp": 0.02 }, { "freq": 13, "amp": 0.019 }, { "freq": 27, "amp": 0.014 } ],
+      "flowPhaseRate": 0.25, "flowScale": 4,
+      "gust": "0.55 + 0.9 * vnoise(p * 0.25 + t * (0.07, 0.03))",
+      "windChop": "0.55 + 0.45 * uWind"
+    },
+    "swell": { "octaves": [ { "freq": 1.3, "amp": 0.065 }, { "freq": 2.7, "amp": 0.06 } ], "flowPhaseRate": 0.2, "flowScale": 5, "_note": "swellGrad(), shared with caustics so light and surface agree" },
+    "refraction": {
+      "iorRatioAirToWater": 0.75,
+      "softenNormal": 0.55,
+      "floorDepthClamp": [0.05, 2.5],
+      "screenOffsetClamp": 0.03,
+      "chromaticSpread": 0.03,
+      "maxPath": 20
+    },
+    "absorption": {
+      "tintHex": "#4dbfae",
+      "deepHex": "#0a5c55",
+      "clarity": 0.9,
+      "formula": "absorb = -ln(max(tintLinear, 0.02)) / (3 * clarity)   // tint = light left after ~3 m",
+      "runtimeAbsorb": [0.963, 0.241, 0.318],
+      "_runtimeNote": "what the formula gives in r187 (Color converts hex to linear). The shader's start value (0.46, 0.085, 0.12) in look.json is replaced by this at startup.",
+      "scatterDay": [0.0027, 0.0963, 0.0818],
+      "_scatterNote": "deep colour (linear) * 0.9; then * (1 - 0.88 night) * (1 - 0.3 dusk) * (1 - 0.3 rain)",
+      "scatterShadowMix": "uScatter * (0.35 + 0.65 * sunVisibility)"
+    },
+    "fresnel": { "f0": 0.02, "power": 5 },
+    "reflection": {
+      "planarScaleOfScreen": { "medium": 0.5, "high": 0.65, "low": "off", "potato": "off" },
+      "distort": 1.0,
+      "wobble": "N.xz * 0.05 * distort * (0.6 + 0.4 * clamp(viewDist / 30, 0, 1))",
+      "smear": "3 taps: weights 0.5 / 0.25 / 0.25, offsets wob, wob*1.6 + (0, 0.006), wob*0.5 - (0, 0.006)",
+      "fallbackWhenOff": "procedural sky + canopy map tint (0.05, 0.12, 0.04) + 10-step x 0.55 m height-map march for walls (0.17, 0.16, 0.08)",
+      "minReflectY": 0.03
+    },
+    "glints": {
+      "day": "uSunColor * (pow(sd, 2400) * 14 + pow(sd, 300) * 0.35) * shadow",
+      "night": "uSunColor * (pow(sd, 260) * 2.2 + pow(sd, 60) * 0.12) * night",
+      "clamp": 16
+    },
+    "shoreLip": { "width": 0.1, "colour": [0.85, 1.0, 0.95], "strength": 0.18 },
+    "fromBelow": { "snellSin2Max": 1.77, "tirBand": [1.55, 1.77], "tirMax": 0.55, "bendClamp": 0.05, "fresnelScale": 0.35 }
+  },
+
+  "caustics": {
+    "_source": "caustics.ts + glsl.ts causticAt / streamCaustic",
+    "heightMapRes": 1024,
+    "pond": {
+      "method": "grid of sim res^2 (phones max 192^2) refracted onto the floor; intensity = area before / area after, additive blend",
+      "maxIntensity": 6,
+      "wetMask": "floor height < pondY - 0.02",
+      "lookup": "max(mix(1, pow(c, 1.7) * 0.75 + 0.08, intensity * smoothstep(0.12, 0.55, sunDir.y)), 0)",
+      "intensity": 1.0
+    },
+    "fishShadow": { "res": 512, "blurTexel": 1.5, "centreWeight": 0.36, "sideWeight": 0.16, "darkness": 0.55 },
+    "stream": {
+      "method": "procedural: two living cell networks (cellEdge), warped twice, drifting downstream",
+      "scale": [0.85, 0.68],
+      "drift": "0.5 * flowSpeed m/s",
+      "warp": [ { "amp": 0.62, "freq": 0.8, "speed": [0.22, 0.2] }, { "amp": 0.22, "freq": 1.9, "speed": [0.3, 0.27] } ],
+      "cellSpeed": [1.25, 1.6],
+      "secondNetwork": { "scale": 1.65, "edgeWeight": 1.9, "phonesSkip": true },
+      "lineWidth": "0.035 + depth * 0.07 + camDist * 0.003",
+      "patches": "smoothstep(0.3, 0.75, vnoise(q * 0.42 + t * (0.12, -0.09)))",
+      "fade": "exp(-depth * 0.9) * (1 - smoothstep(16, 42, camDist))",
+      "result": "mix(1, 0.9 + line * 0.6, fade)",
+      "onlyOnUpFaces": "smoothstep(0.2, 0.8, n.y)"
+    },
+    "underwaterLight": { "absorbAlongSunPath": "exp(-absorb * d / max(Lr.y, 0.25))", "ambientAbsorb": "exp(-absorb * d * 1.5)", "ndlFloor": "ndl * 0.85 + 0.15" }
+  },
+
+  "stream": {
+    "_source": "river.ts + streamRocks.ts",
+    "ribbonSegments": 600,
+    "ribbonHalfWidth": "channel width * 1.45",
+    "bankWobble": "discard |a| > W * (1.04 + 0.16 * (vnoise - 0.5))",
+    "flowTime": "t = time * 1.6 * flowSpeed",
+    "ripples": [
+      { "across": 1.6, "along": 0.7, "speed": 1.0,  "amp": 0.09,  "meander": [0.45, 0.35, 0.55] },
+      { "across": 3.5, "along": 1.6, "speed": 1.1,  "amp": 0.035, "meander": [0.3, 0.9, 1.05] },
+      { "across": 8.0, "along": 3.5, "speed": 1.25, "amp": 0.012, "meander": [0.18, 2.3, 1.7], "wakeBoost": 2.5 }
+    ],
+    "_rippleNote": "meander = [amount, along-frequency, time-speed]: a += amount * sin(s * f + t * v)",
+    "rippleBoost": "* (1 + wake * 0.8 + collar * 0.6)",
+    "refractionOffset": 0.02,
+    "absorbScale": 0.9, "maxPath": 6,
+    "glints": "min(uSunColor * (pow(sd, 1500) * 9 + pow(sd, 260) * 0.15) * shadow, 10)",
+    "foamStreaks": { "freqs": [[5, 0.5, 1.05], [11, 1.3, 1.0]], "weights": [0.6, 0.4], "bankBoost": 0.3, "shallowBoost": 0.4, "threshold": "smoothstep(0.78 - amt*0.5, 0.95 - amt*0.45, streak) * (0.25 + 0.75*amt)", "mix": 0.85 },
+    "foamColour": "uSkyColor * 1.6 + uSunColor * 0.55 * shadow; rock foam * 0.72 to stay under bloom threshold",
+    "rockField": {
+      "texture": "RGBA8, 1024 along x 128 across per stream, linear filter, clamp",
+      "R_edge": "0.5 + edgeMetres / 1.2 (edge capped at 0.6 m)",
+      "G_wake": "0..1",
+      "B_shift": "0.5 + shift / 1.2 (shift clamped to +-0.6 m)",
+      "A_upstream": "0.55 .. 1.0",
+      "collar": "(1 - smoothstep(0, 0.1 + 0.16 * A, max(edge, 0))) * A",
+      "overStone": "smoothstep(0.03, -0.06, edge)",
+      "churnRotations": ["mat2(0.82, -0.57, 0.57, 0.82)", "mat2(0.57, 0.82, -0.82, 0.57) * 1.9"],
+      "churnThreshold": [0.35, 0.85], "collarFoam": 0.75,
+      "wakeStreak": { "freqs": [[7, 2.2, 1.3], [15, 4, 1.4]], "threshold": [0.62, 0.9], "amount": 0.5 }
+    },
+    "rockPlacement": {
+      "step": "1.2 + rand * rand * 4.5 m",
+      "clusterChance": 0.35, "sideSwapChance": 0.7, "bigChance": 0.4,
+      "radius": { "big": "0.4 + rand * 0.3", "small": "0.14 + rand * 0.22" },
+      "alongStretch": "1.1 + rand * 0.6",
+      "clearance": "footprint * 1.25 + 0.18 m gap",
+      "maxAcross": "0.85 * channel width"
+    },
+    "waterfall": {
+      "launchSpeed": 1.3, "gravity": 9.8, "grid": [16, 24],
+      "rollOver": { "length": 1.3, "drop": 0.4, "_note": "drop * k^2 over the last 1.3 m" },
+      "lipCurlBack": "0.55 * c^2",
+      "curtainColour": [0.35, 0.75, 0.72], "maxAlpha": 0.95,
+      "streaks": "vnoise(u*26, s*2.5 - t*3.2)*0.55 + vnoise(u*63, s*5 - t*5.5)*0.45",
+      "plungeFoam": { "size": "halfW * 2.6 x 2.6 m", "maxAlpha": 0.7 },
+      "mist": { "count": 140, "life": "2-4 s", "rise": "0.2-0.5 m/s", "alpha": 0.16 }
+    }
+  },
+
+  "frameBudget": {
+    "_source": "main.ts",
+    "causticsEvery": "every frame desktop; every 2nd frame on Potato and phones",
+    "reflectionEvery": "every frame desktop; every 2nd frame on phones; skipped when the camera is under water",
+    "phoneCaps": "see calm-3d-look look.json phoneOverrides.waterCaps"
+  }
+}

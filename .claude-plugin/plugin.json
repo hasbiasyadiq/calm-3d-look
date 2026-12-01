@@ -1,16 +1,22 @@
 {
   "name": "calm-3d-look",
-  "version": "0.1.0",
-  "description": "The Calm 3D look for Three.js / WebGL scenes: painted lighting, colour grade, post-processing values, time-of-day palette, quality levels and phone performance rules measured on real devices.",
+  "version": "0.2.0",
+  "description": "The Calm 3D toolkit for Three.js / WebGL scenes: one shared look (lighting, colour grade, post-processing, quality levels, phone rules) plus standard ways to build landscape and paths, rocks, trees and plants, water, fish and creatures, and calm UI and mini-games.",
   "license": "MIT",
   "repository": "https://github.com/hasbiasyadiq/calm-3d-look",
   "keywords": [
-    "threejs",
-    "webgl",
     "3d",
-    "shaders",
-    "post-processing",
+    "creatures",
     "mobile-performance",
-    "style-guide"
+    "post-processing",
+    "procedural",
+    "shaders",
+    "style-guide",
+    "terrain",
+    "threejs",
+    "ui",
+    "vegetation",
+    "water",
+    "webgl"
   ]
 }
