@@ -1,21 +1,10 @@
-# calm-3d-look
+# Calm 3D
 
-A Claude Code plugin that gives Claude one consistent visual style, and one consistent way of
-building, for 3D web scenes made with Three.js / WebGL: a soft painted world with a gentle anime
-touch, tuned to run well on phones.
+A Claude Code plugin with seven skills for building 3D web scenes in **Three.js / WebGL**, so
+everyone on the team gets the same look, the same building rules and the same phone performance.
 
-It comes from **Calm**, an interactive koi-pond scene, and packages its "Natural" look:
-
-- **Lighting**: soft two-band sun, cool blue-violet shade, warm rim light, one shared shadow map,
-  drifting cloud shadows, distance haze.
-- **Colour grade**: ACES tone mapping, cool shadows and warm highlights, lifted blacks, vignette,
-  light grain.
-- **Post-processing**: bloom, depth of field, god rays, ambient occlusion and volumetric light shafts,
-  with every value written down.
-- **Time of day**: day, dusk and night colour keys for sun, sky, ground and haze.
-- **Quality levels**: Auto, Potato, Low, Medium, High, with resolution set by a pixel budget.
-- **Phone rules**: measured on a Galaxy S22 (Adreno 730), including a 30 fps cap, a lighter shader
-  path, dynamic resolution, and which effects to switch off on phones and why.
+The style is a soft painted world with a gentle anime touch. Everything comes from **Calm**, an
+interactive koi-pond scene, where each rule and value was tuned by eye and measured on real phones.
 
 ## Install
 
@@ -26,37 +15,63 @@ In Claude Code:
 /plugin install calm-3d-look@calm-3d
 ```
 
-Claude then picks the right skill automatically whenever you build, restyle or tune a 3D web scene.
+Claude picks the right skill automatically whenever you build, restyle or tune a 3D web scene.
+To get a newer version later:
 
-## Skills
+```
+/plugin marketplace update calm-3d
+```
 
-| Skill | Use it when you're… |
-|---|---|
-| `calm-3d-look` | setting up lighting, colour grade, post-processing, quality levels or phone performance |
-| `calm-landscape` | building terrain, a pond basin, banks, stream beds, or a natural winding path; deciding where props may go |
-| `calm-rocks` | making boulders, cliff rocks, river stones, stepping stones or stone materials, and placing them without overlap |
-| `calm-plants` | growing trees, bushes, grass, flowers or water plants; leaf materials, wind, seasons and planting rules |
-| `calm-water` | adding a pond or stream: ripple simulation, reflection and refraction, natural caustics, flow and foam around rocks |
-| `calm-creatures` | adding fish species, schools, birds or small animals, reactions to taps, riding an animal, follow cameras |
-| `calm-ui-games` | building HUD and settings UI over a 3D scene, loading screens, music start, touch controls, calm mini-games |
+## The seven skills
 
-Each skill has a `SKILL.md` with the rules and a hand-over checklist, and a `references/` folder
-with every number and copy-ready TypeScript / GLSL.
+| Skill | What it standardises | Use it when you're… |
+|---|---|---|
+| **calm-3d-look** | Lighting, colour grade, post-processing, time of day, quality levels, phone rules | starting any scene, or tuning how it looks or how fast it runs |
+| **calm-landscape** | Ground height function, pond basins and banks, stream beds, natural winding paths, ground shader layers | shaping terrain, cutting a path, or deciding where props may go |
+| **calm-rocks** | Boulders, cliff rocks, river stones, stepping stones, stone materials, moss | adding rocks or stone, and placing them so nothing overlaps or floats |
+| **calm-plants** | Tree presets and growth, bushes, grass, flowers, water plants, wind, seasons | growing vegetation and choosing where it may grow |
+| **calm-water** | Ripple simulation, reflection and refraction, natural caustics, flow and foam around rocks | adding a pond, lake, stream or waterfall |
+| **calm-creatures** | Fish species, schools and flocks, small animals, reactions to taps, riding an animal, follow camera | adding wildlife or letting the player become an animal |
+| **calm-ui-games** | Design tokens, toolbar, settings panel, loading screen, hints, music start, touch controls, calm mini-games | building UI over the scene or a small relaxing game |
 
-## What's inside
+Each skill has a `SKILL.md` with the rules in order and a checklist to run before handing over, plus a
+`references/` folder with every number and copy-ready TypeScript / GLSL.
 
-| File | What it holds |
-|---|---|
-| `skills/calm-3d-look/SKILL.md` | The look in words and the rules in order, with a hand-over checklist |
-| `skills/calm-3d-look/references/look.json` | Every value: post settings, lighting, time-of-day colours, water, camera, quality levels, phone overrides, UI palette |
-| `skills/calm-3d-look/references/shaders.glsl` | Copy-ready GLSL: shared lighting, distance haze, final colour grade, with a cheaper `LITE` path for phones |
-| `skills/calm-3d-look/references/mobile.md` | The phone speed-test results and the rules they led to |
-| `skills/calm-landscape/` | Height function, stream cuts, path routing and carving, ground shader layers, placement helpers |
-| `skills/calm-rocks/` | Rock and stone builders, placement with spacing, rock and stone shaders, moss lumps |
-| `skills/calm-plants/` | Tree presets and grower, leaf cards, foliage shader, wind and seasons, planting tables |
-| `skills/calm-water/` | Ripple simulation, pond surface, caustics, stream rock field, phone caps |
-| `skills/calm-creatures/` | Fish species table, fish body builder, swimming shader, boids, follow camera |
-| `skills/calm-ui-games/` | Design tokens and component CSS, calm game state machine and HUD |
+## The look at a glance
+
+- **Lighting**: soft two-band sun, cool blue-violet shade, warm rim light, one shared shadow map,
+  drifting cloud shadows, distance haze.
+- **Colour grade**: ACES tone mapping, cool shadows and warm highlights, lifted blacks, vignette,
+  light grain.
+- **Post-processing**: bloom, depth of field, god rays, ambient occlusion and volumetric light shafts,
+  with every value written down.
+- **Time of day**: day, dusk and night colour keys for sun, sky, ground and haze.
+- **Quality levels**: Auto, Potato, Low, Medium, High, with resolution set by a pixel budget.
+- **Phones**: measured on a Galaxy S22 (Adreno 730), including a 30 fps cap, a lighter shader path,
+  dynamic resolution, and which effects to switch off on phones and why.
+
+## Principles shared by every skill
+
+- **Built by code, not modelled.** Ground, rocks, trees, fish and water are generated from seeded
+  code, so scenes are small to download and easy to change.
+- **One shared light.** Every material uses the same lighting and haze functions, so nothing looks
+  pasted in.
+- **Calm, never stressful.** Creatures settle back after a scare, games can't be lost, and the UI
+  stays compact so the scene stays the focus.
+- **Phones first.** Each skill says what to drop or lighten on phones, based on real measurements.
+
+## Folder layout
+
+```
+skills/
+  calm-3d-look/     look.json, shaders.glsl, mobile.md
+  calm-landscape/   height function, path routing and carving, ground shader
+  calm-rocks/       rock and stone builders, stone shaders, placement numbers
+  calm-plants/      tree presets and grower, foliage shader, planting tables
+  calm-water/       ripple sim, surface and caustic shaders, stream rock field
+  calm-creatures/   fish species table, body builder, swimming shader, follow camera
+  calm-ui-games/    design tokens and component CSS, calm game state machine
+```
 
 ## Licence
 
