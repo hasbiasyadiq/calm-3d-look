@@ -1,6 +1,6 @@
 ---
 name: calm-water
-description: The team's standard way to simulate and render water in Three.js / WebGL scenes, taken from the Calm koi-pond app. Use whenever a scene has a pond, lake, pool, stream, river or waterfall, or when adding interactive ripples or splashes, water reflections or refraction, underwater colour and absorption, caustics (light patterns on the floor), sun glints, foam or white water, or water flowing around rocks, so every water surface the team ships looks, moves and performs the same way.
+description: The team's standard way to simulate and render water in Three.js / WebGL scenes, taken from the Calm koi-pond app. Use whenever a scene has a pond, lake, pool, stream, river or waterfall, or when adding interactive ripples or splashes, water reflections or refraction, underwater colour and absorption, caustics (light patterns on the floor), sun glints, foam or white water, or water flowing around rocks, or a pond that freezes in winter, so every water surface the team ships looks, moves and performs the same way.
 ---
 
 # Calm water
@@ -53,11 +53,17 @@ The mesh is a plane with `sim res / 2` segments, lifted by the sim height in the
 - **Refraction**: IOR ratio 0.75. Soften the normal (×0.55), and take the screen offset from the
   **smooth floor-height map**, not the per-pixel scene depth. Clamp the offset to 0.03 of the screen.
   If the offset sample lands on something above the water, fall back to the straight sample.
+  **Things just under the surface barely bend:** scale the offset by `clamp(thickHere / depth, 0, 1)`
+  (`thickHere` = water height minus the scene point seen here, max 2.5 m), sample once, then shrink
+  it again by `clamp(thickThere / max(thickHere, 0.05), 0, 1)` and resample. Without this a koi
+  just under the surface slides off its own back and looks hollow.
   A tiny RGB split (0.03 of the offset) gives the edge of a lens.
 - **Absorption**: Beer-Lambert along the real underwater path (max 20 m), plus in-scattered colour
   where light is lost. Set colour with two pickers: **tint `#4dbfae`** = light left after ~3 m,
   **deep `#0a5c55`** = scatter colour (×0.9), **clarity 0.9**. `absorb = −ln(tint) / (3·clarity)`.
-  Scatter dims in shade (`0.35 + 0.65 × sun`), at night (×(1−0.88·night)), at dusk and in rain.
+  Scatter dims in shade (`0.35 + 0.65 × sun`), at night (×(1−0.88·night)), at dusk and in rain,
+  and follows the season (w = winter, a = autumn amount): × `(1 − 0.25w + 0.08a, 1 − 0.3w − 0.06a,
+  1 − 0.1w − 0.2a)` - colder, clearer and bluer in winter, a touch of tea-brown from fallen leaves.
 - **Fresnel**: Schlick, F0 **0.02**, power 5. Reflected ray y clamped to ≥ 0.03.
 - **Reflection**: a planar mirror render with an oblique near plane at the water, at **0.5** of the
   screen on Medium and **0.65** on High, off below. Look it up at the water plane, push it by
@@ -85,6 +91,22 @@ The mesh is a plane with `sim res / 2` segments, lifted by the sim height in the
   `exp(−depth × 0.9)` and between 16 and 42 m from the camera.
 - Apply stream caustics only to faces turned up (`smoothstep(0.2, 0.8, n.y)`), and attenuate
   underwater sun by `exp(−absorb × d / max(Lr.y, 0.25))`.
+
+## 3b. Winter ice
+
+- `ice = smoothstep(winter, 0.55, 0.95)` from the season cross-fade, eased (freezes at rate 0.25/s,
+  thaws a little faster at 0.4/s), into a shared `uIce` uniform.
+- **Surface:** the normal flattens, `N = normalize(mix(N, up, uIce × 0.96))`. Then the ice itself is
+  mixed over the water by `uIce`: clear and dark over deep water (`under × 0.65 + (0.03, 0.07, 0.09)`,
+  the koi still faintly seen), milky `(0.36, 0.45, 0.5)` toward the shallows (always at least 38%
+  frosted, at most 88%), fine broken white cracks from the edges of a warped Voronoi cell pattern
+  (`smoothstep(0.06, 0, F2 − F1)`, broken up by noise), snow drifts on top as the snow slider allows,
+  matte lighting `× 0.8`; only the glassy part still mirrors the sky (`F × 0.5`) and takes a soft sun
+  sheen (exponent 90, × 0.35). The bright shore lip goes away under ice.
+- **From below:** a milky ceiling `(0.5, 0.62, 0.68) × daylight` over `uIce × 0.8`.
+- **Behaviour above 0.4:** the sim ignores every drop (`frozen`), so taps, rain and creatures don't
+  ripple; feeding stops with a one-time toast ("The pond has frozen over · the koi rest quietly below
+  the ice"); the heron leaves; the fishing rod says it waits for spring. Fish keep swimming below.
 
 ## 4. Streams, rocks and falls
 
@@ -116,7 +138,8 @@ The mesh is a plane with `sim res / 2` segments, lifted by the sim height in the
 - **Glints blooming into blobs** → very high exponents, a small soft term, and a clamp.
 - **Shimmer far away** → fade caustic lines and fine detail out with distance.
 - **Bake bug to avoid**: `THREE.MathUtils.smoothstep` is `(x, min, max)`, not GLSL order. Calm's
-  bake passed GLSL order, which zeroes the wake channel; water.ts uses a GLSL-order helper.
+  bake once passed GLSL order, which zeroed the wake channel (fixed in Calm since); water.ts uses a
+  GLSL-order helper so the order can't be mixed up.
 
 ## 6. Phones (with calm-3d-look/mobile.md)
 
@@ -131,7 +154,8 @@ The mesh is a plane with `sim res / 2` segments, lifted by the sim height in the
 - [ ] Sim at fixed 60 Hz, `k < 0.5`, wave speed 2.2, damping 0.988, shores are walls.
 - [ ] Ambient swell and wind ripples on; taps, creatures and rain add drops.
 - [ ] Surface uses the shared `uAbsorb`, tint/deep/clarity pickers, fresnel F0 0.02.
-- [ ] Refraction offset from the floor-height map; no ghosting at fish or rock edges.
+- [ ] Refraction offset from the floor-height map, shrunk near the surface; no ghosting at fish or rock edges.
+- [ ] If the scene has winter: the ice fades in with the season, drops stop above 0.4.
 - [ ] Reflection on Medium/High at 0.5/0.65; fallback sky + bank darkening when off.
 - [ ] Caustics move, warp and fade; weaker with a low sun; nothing slides rigidly.
 - [ ] Streams bend round rocks with soft round foam collars; foam stays below bloom threshold.

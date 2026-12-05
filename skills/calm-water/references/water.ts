@@ -150,7 +150,7 @@ export interface FieldRock { s: number; a: number; rw: number; rl: number }
  */
 export function bakeRockField(rocks: FieldRock[], length: number, halfWidth: number, texW = 1024, texH = 128) {
   // GLSL-order smoothstep (edge0, edge1, x). THREE.MathUtils.smoothstep is (x, min, max): Calm's
-  // source passed GLSL order to it, which zeroes the wake channel. Use this helper instead.
+  // source once passed GLSL order to it, which zeroed the wake channel. Use this helper instead.
   const ss = (e0: number, e1: number, x: number) => { const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
   const data = new Uint8Array(texW * texH * 4);
   for (let iv = 0; iv < texH; iv++) {

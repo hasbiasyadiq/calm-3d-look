@@ -25,9 +25,11 @@ grass, flowers, trees → `calm-plants`; water surfaces → `calm-water`; animal
 - Write `terrainHeight(x, z)` as pure maths on seeded noise (2D simplex, fbm with frequency
   × 2.03). Same seed, same world, every load. No height textures as the source of truth.
 - Build it in layers, each one a function that takes the height so far:
-  `base → stream cuts → built cuts (bridge ramps, stair cutting, lawn) → path carve`.
-- Keep `terrainBase` (everything except the path) separate. The path is routed over the base,
-  then `terrainHeight = pathCarve(terrainBase)` once the path is ready.
+  `base → stream cuts → built cuts (bridge ramps, stair cutting, lawn) → prop pads → path carve →
+  bed carve`.
+- Keep `terrainBase` (everything except the pads, path and beds) separate. The path is routed over
+  the padded base, then `terrainHeight = bedCarve(pathCarve(stallPad(terrainBase)))`, each layer only
+  once it is ready (the beds are found beside the finished path).
 - Build the mesh and place anything **after** the path exists.
 
 ## 2. Pond basin, banks and walls
@@ -59,6 +61,15 @@ grass, flowers, trees → `calm-plants`; water surfaces → `calm-water`; animal
 - Stairs: carve a cutting at pitch 0.6 with 1.5-per-m sides and a flat landing (3.2 m).
 - Terraces (lawn): flat at a set height with a 0.035 crown and a wobbly, never-straight outline;
   soften the uphill edge more than the downhill one.
+- **A pad under a bought or modelled prop** (Calm's ramen stall): its footprint is a rounded
+  rectangle (half-sizes × the prop's scale, corner radius 0.5 m) at a position and yaw. Level the
+  ground to the **average height over the footprint before levelling** (sampled on a 9 × 7 grid,
+  cached), blended out by `smoothstep(2.2, 0.5, distance from the footprint)`. Skip the work beyond
+  5 m. Export `nearStall(x, z, pad)` (a cheap box test, then the footprint distance).
+- **Small garden beds** (Calm: a 3 × 2 m raked gravel bed and a 0.7 m round planting bed): found once,
+  beside the finished path - the flattest clear spot along it, nearer the end seen from the pond,
+  at least 0.6 m above the water - then cut in flat at their average height with a 0.9 m margin
+  (`smooth(0.9, 0.05, distance)`). If nowhere is gentle enough, leave them out.
 
 ## 5. Garden paths
 
@@ -90,7 +101,10 @@ algae tint and a 0.45 m wet band at the water line → lawn → path → brush s
 
 ## 7. Keep-off and placement rules
 
-- Every feature exports `near<Feature>(x, z, pad)`. Placement checks a list of them.
+- Every feature exports `near<Feature>(x, z, pad)`. Placement checks a list of them. Anything new
+  with a footprint (a prop pad, garden beds) gets its own test and joins every list: Calm's stall
+  is kept off by bank spots (pad 0.1), the path router (1.0), boulders (r), bushes (r + 0.35) and rim
+  trees (2); `nearPath` includes the beds.
 - Standard pads for small props: streams 0.4, bridge 0.4, path 0.35, stairs 0.1, lawn 0.1, big
   rock 0.1, cliff stones −0.2. For large props add their own radius to the pad.
 - Also require: dry ground (y ≥ 0.12, with the pond surface at 0), slope ≤ 1.3, inside the wanted
@@ -118,5 +132,6 @@ a faint trail (core darkened by `0.5·pm.r`); no mowing stripes, no deck. Switch
 - [ ] Path routed with A*, Chaikin-smoothed, grade ≤ 0.28, carved with a soft shoulder.
 - [ ] Path mask baked and painted as worn earth tinted by the ground; mossy margins.
 - [ ] Every feature has a `near*` test; props use the standard pads, slope and dryness limits.
+- [ ] A modelled prop stands on a levelled pad, and every placement list keeps off it.
 - [ ] Props seated on `groundMin`; nothing floats or sits in the path or stream.
 - [ ] Phone path: seg 320, 2-octave noise, no cracks.

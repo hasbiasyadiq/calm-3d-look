@@ -45,6 +45,18 @@ Use `lightSurface()` from shaders.glsl for all opaque materials so everything sh
 
 `realism` (**0.4** standard) only adds fine normal relief and PBR shine; skip it on phones.
 
+**Bought or modelled props (GLB)** join the same look, never with three.js materials: bake all of a
+model's materials into **one colour texture** in Blender, export at real size, load the texture with
+`NoColorSpace` (the shaders take colours as stored), and draw it with a small `ShaderMaterial` that
+calls `lightSurfacePBR(albedo, pos, n, 0.9, 0.68)` (plus the snow helper where the scene has winter)
+and `applyHaze()`, flipping the normal on back faces. Anything that glows (paper lanterns, a bulb)
+is a second material in the file: a faint warmth by day, lit from within at night
+(`alb × glow × (0.1 + 1.1 × night)`), and at night it lights the parts around it with 2-3 point
+lights found from that material's vertices (falloff `1 / (1 + 2.5 r²)`, warm `(1, 0.62, 0.32)`).
+Scale it to sit between the life-size built things and the larger-than-life animals (Calm's stall:
+1.3×), turn its front to the morning sun so it isn't in its own shade, add its meshes to the shadow
+map, and level the ground under it (calm-landscape §4).
+
 ## 3. Time of day
 
 The scene is lit by a 0–24 h clock. Blend sun colour, sky ambient, ground bounce and haze between
@@ -93,8 +105,9 @@ removing any single effect gained only 1–2 fps. The rules, all switched on by 
 2. Steady **30 fps** on Potato, Low and Medium.
 3. A `LITE` shader path: 4 shadow taps (not 8), 2 noise octaves for clouds and procedural ground,
    no fine crack patterns, procedural detail only where it can be seen.
-4. **No depth of field and no temporal AA on phones**: at phone resolutions TAA jitter reads as
-   shaking leaves, and depth of field leaves dark specks on blurred foliage.
+4. **No temporal AA on phones**: at phone resolutions TAA jitter reads as shaking leaves.
+   **Depth of field stays on** (every level but Potato) with the lighter blur, 20 taps instead of
+   36, so tap-to-focus works on phones too.
 5. Lighter geometry (half-density ground grid, fewer facets on rocks and bark) and every-3rd-frame
    shadow updates, every-other-frame reflections and caustics.
 6. Ship an on-screen speed readout and a one-tap speed test (switch one feature off at a time,
@@ -105,5 +118,6 @@ removing any single effect gained only 1–2 fps. The rules, all switched on by 
 - [ ] All lit materials use the shared `lightSurface()` + `applyHaze()`.
 - [ ] Final pass is the shared `finalGrade` with the Natural values (or a named alternative).
 - [ ] Quality levels and Auto present; resolution follows the pixel budget.
-- [ ] Phone rules applied (30 fps, LITE path, no DOF/TAA, dynamic resolution).
+- [ ] Phone rules applied (30 fps, LITE path, no TAA, light 20-tap DOF, dynamic resolution).
+- [ ] Modelled props drawn with the shared lighting and haze, not three.js materials.
 - [ ] Speed test run on at least one real mid/high-end phone, numbers noted.

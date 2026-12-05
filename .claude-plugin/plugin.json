@@ -1,6 +1,6 @@
 {
   "name": "calm-3d-look",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The Calm 3D toolkit for Three.js / WebGL scenes: one shared look (lighting, colour grade, post-processing, quality levels, phone rules) plus standard ways to build landscape and paths, rocks, trees and plants, water, fish and creatures, and calm UI and mini-games.",
   "license": "MIT",
   "repository": "https://github.com/hasbiasyadiq/calm-3d-look",
@@ -14,6 +14,7 @@
     "style-guide",
     "terrain",
     "threejs",
+    "onboarding",
     "ui",
     "vegetation",
     "water",

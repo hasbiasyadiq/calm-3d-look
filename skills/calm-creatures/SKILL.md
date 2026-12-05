@@ -1,6 +1,6 @@
 ---
 name: calm-creatures
-description: The team's standard way to build and animate creatures in Three.js / WebGL scenes, taken from the Calm koi-pond app. Use whenever adding fish or a new fish species, schools, flocks or boids, birds, small animals (foxes, squirrels, crabs, frogs, deer, herons), insects, making wildlife react to taps, splashes or the pointer, letting the player become, ride or steer an animal, or building a follow camera behind a creature, so every creature the team ships is built, moves and behaves the same calm way.
+description: The team's standard way to build and animate creatures in Three.js / WebGL scenes, taken from the Calm koi-pond app. Use whenever adding fish or a new fish species, schools, flocks or boids, birds, small animals (foxes, squirrels, crabs, frogs, deer, herons), insects, making wildlife react to taps, splashes or the pointer, rare insects or other things to find and collect, letting birds land on built things, letting the player become, ride or steer an animal, or building a follow camera behind a creature, so every creature the team ships is built, moves and behaves the same calm way.
 ---
 
 # Calm creatures
@@ -94,7 +94,8 @@ Forces add up; speed is then eased to a target. Calm weights:
 - A poked bird's neighbours within 3.5 m scatter too (80% chance, staggered 80–430 ms). Give each
   reaction a sound hook (`onChirp`, `onSplash`, `onGulp`) rather than playing audio inside the creature.
 - Day and weather: birds roost on branches at night (> 0.6) and shelter in heavy rain (> 0.55);
-  insects fade out at night (> 0.35) or rain (> 0.3); the heron leaves after dark (> 0.65).
+  ambient insects (butterflies, dragonflies) fade out at night (> 0.35) or rain (> 0.3) - the rare
+  collectable ones follow their own hours (section 8); the heron leaves after dark (> 0.65).
 - Never let a startle touch the animal the player is steering (`if (i === this.player) return`).
 
 ## 6. Riding an animal and the follow camera
@@ -118,7 +119,57 @@ Forces add up; speed is then eased to a target. Calm weights:
 - Fishing hooks (game lives in calm-ui-games): `calmWithin(x, z, r)`, `nearestCalm`, `koiAt(i)`
   (mouth at 0.42 × size ahead), `sp.lure`, `sp.bite`, and `player`/`input` for a hooked fish.
 
-## 7. Phones
+## 7. Birds on built things
+
+Anything built that a bird could stand on (a stall, a bench, a roof) should take birds, both the
+flock and the bird the player flies. Calm's ramen stall shows the pattern:
+
+- **Perch spots** for the flock: a short list in the model's own space (stool tops, the counter's
+  front ledge clear of the pots, along the roof ridge). Their heights are never typed in: cast a ray
+  straight down onto the model at load and sit each perch exactly on the hit (for parts under an
+  overhang, take the first hit below the eaves). Same `kind` and `taken` bookkeeping as branch perches.
+- **A height field for the flown bird**: at load, walk every triangle of the model once and fill a
+  4 cm grid (model space) with the heights of the surfaces that face up (`ny > 0.45`) and of those
+  that face down; walls (`|ny| < 0.45`) are neither. A part fills the space from its underside to its
+  top, so two small queries answer everything:
+  - `surface(x, z, y, step = 0.12)`: the highest top no more than `step` above the bird -> the
+    floor it stands on is `max(ground, surface)`;
+  - `blocked(x, z, y, height = 0.22, step = 0.12)`: inside a part it can't step up onto -> undo the
+    move (and zero the horizontal velocity) so it flies over or lands on it, never through.
+  Convert world -> model with the inverse of the model's world matrix and scale heights by its scale.
+  Answer `null` / `false` when the thing isn't in the scene (Calm: the stall only stands in the Garden).
+
+## 8. Rare things to find (Calm's insect collection)
+
+The collecting game (found card, journal page, pace) is in `calm-ui-games`; this is how they live
+in the world. Calm has 28 Japanese pond-garden insects, each a data row:
+`{ id, name, jp, kana, latin, order, family, rarity 1-3, seasons[], hours: [from, to][] (may wrap
+past midnight, e.g. [19, 4]), weather: 'any' | 'clear' | 'wet', place, when, where, size, swatches,
+note, glow?, world }`. `place` is one of bark, water, shore, flowers, lantern, stone, lawn, stall, snow.
+
+- **Drawn, not modelled.** Each is a painted picture (transparent PNG, one square per kind with the
+  insect filling 92% of it), the same picture as its journal page, laid flat on what it rests on:
+  a plane `world x 1.09` m across, `world` being its size in the valley (larger than life like the
+  animals: about 0.2 m for a beetle). Material: `DoubleSide`, `transparent`, `depthWrite: false`;
+  `alpha = tex.a x fade`, discard below 0.03; albedo `pow(rgb, 2.2)` (painted in sRGB, lit in linear)
+  through the scene's `lightSurfacePBR(alb, pos, n, 1.0, 0.92)` (matte, so flat ones aren't washed
+  out by the sun) `+ alb x 0.08`, then haze. Texture `NoColorSpace`.
+- **Where:** near where the camera is looking, on the right kind of place: 0.5-2.5 m up a trunk
+  (bark), on a stone, on a lantern (found by casting a ray onto the built things), on a reed or grass
+  stem by the water (a thin stem mesh with the insect on its tip), flat on the pond, on the lawn.
+  It turns a little now and then, as if walking a step.
+- **When:** it fits only in its seasons, hours and weather ('clear' leaves above rain 0.2; 'wet'
+  lasts 3 minutes after rain stops). Water kinds wait out ice (> 0.3), snow kinds need snow (> 0.3),
+  built-place kinds don't appear in the Wild scene. Once its time has passed it leaves within 25 s.
+- **The glint that gives it away:** an additive, screen-sized sprite near its head, twinkling
+  `pow(max(0, sin(t x 1.7 + phase x 5)), 14)`, opacity `fade x (0.1 + 0.9 x twinkle) x (0.55 + 0.45 x
+  night)`, scale `0.018 + 0.03 x twinkle`. Fireflies add a soft yellow-green glow (`#d8ff70`, `1.6 x
+  world` across) that only shows at night and breathes (`0.25 + 0.75 x pulse²`).
+- **Life:** fades in over 1.2 s, stays 2.5-5 min, then lifts off along its normal and heading while
+  fading over 1.4 s. Found by a tap or, while playing an animal, by coming within
+  `max(0.9, 4 x world)` m. It never startles away from the visitor: being found is the only reaction.
+
+## 9. Phones
 
 - Schooling species with count > 3 drop to `round(count × 0.6)` on `pointer: coarse`; the koi keep 18.
 - Keep all animation in the vertex shader and per-instance attributes; never rebuild geometry per frame.
@@ -132,4 +183,7 @@ Forces add up; speed is then eased to a target. Calm weights:
 - [ ] Every startle has a radius, a decay or timer, and a way back to calm life.
 - [ ] Taps hit one creature, stop the event, and fire a sound hook.
 - [ ] Rideable animals expose `player`, `input`, `playerPose`, `takeOver`, `letGo`; camera uses the follow rules.
+- [ ] Built things birds can reach have perch spots on the model and a surface/blocked field.
+- [ ] Collectables: data rows with season, hours, weather and place; a painted flat picture, a glint,
+      and a gentle in / stay / away life.
 - [ ] Phone counts reduced; tried on a real phone.

@@ -92,7 +92,7 @@
     "dynamicResolution": { "start": 0.8, "min": 0.45, "step": 0.1, "floorOfLevelRatio": 0.7, "dropAfterSec": 0.8, "raiseAfterCalmSec": 4, "backoffDoublesTo": 60 },
     "fpsCap30": ["potato", "low", "medium"],
     "temporalAA": false,
-    "depthOfField": false,
+    "depthOfField": { "on": "every level but potato", "taps": 20, "desktopTaps": 36, "_note": "lighter blur so tap-to-focus works on phones" },
     "lowLeavesShare": 0.7,
     "groundGrid": 320,
     "rockIcosahedronDetail": 3,

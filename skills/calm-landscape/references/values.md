@@ -97,9 +97,23 @@ For a different scale, scale distances; keep ratios, grades and pads in proporti
 | lawn | 0.1 |
 | big rock | 0.1 |
 | cliff rocks | −0.2 (may tuck slightly under) |
+| a modelled prop's pad (Calm: the stall) | 0.1 |
+| garden beds | through `nearPath` |
 
 Large props use their own radius in the pad: Calm boulders keep off path r + 0.2, bridge r + 0.3,
-stairs r + 0.2, lawn r, streams RIVER_W + r + 0.3.
+stairs r + 0.2, lawn r, streams RIVER_W + r + 0.3, the stall r. Bushes keep off the stall r + 0.35,
+rim trees 2; the path router keeps 1.0 off it.
+
+## Prop pads and beds
+
+| Item | Value |
+|---|---|
+| Stall pad | rounded rectangle, half-sizes 1.5 × 1.0 m × scale 1.3, corner 0.5 m, at x −10, z −26, yaw 2.13 (counter faces the morning sun) |
+| Pad level | average of the unlevelled ground on a 9 × 7 grid over the footprint (cached) |
+| Pad blend | `smoothstep(2.2, 0.5, footprint distance)`; skipped beyond 5 m |
+| Gravel bed | 3 × 2 m rectangle beside the path, flat at its average height |
+| Planting bed | round, r 0.7 m, beside the gravel bed |
+| Bed margin | 0.9 m, `smooth(0.9, 0.05, distance)`; spot must be ≥ 0.6 m above the water |
 
 ## Ground mesh
 

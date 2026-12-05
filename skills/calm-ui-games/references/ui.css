@@ -158,6 +158,13 @@ canvas { display: block; width: 100vw; height: 100vh; touch-action: none; -webki
 .lil-gui input[type='checkbox']:checked { background: var(--forest); }
 .lil-gui input[type='checkbox']:checked::before { transform: translateX(17px); }
 .lil-gui input[type='checkbox']:focus { box-shadow: 0 0 0 3px rgba(183, 217, 193, 0.7); }
+/* a labelled switch for one important on/off (Calm: sound). The name holds an icon that shows the state
+   (speaker / speaker with a cross), the state in words ("Sound on"), and the shortcut in a small key chip.
+   Replace the controller's .lil-name innerHTML whenever the state changes, from any source (HUD button, key). */
+.lil-gui .snd-row .lil-name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.lil-gui .snd-row .snd-ico { display: inline-flex; color: var(--forest); }
+.lil-gui .snd-row .snd-ico svg { display: block; }
+.lil-gui .snd-row .snd-key { font-size: 11px; font-weight: 600; opacity: 0.55; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 15px; }
 /* function buttons */
 .lil-gui .lil-controller.lil-function button { height: 34px; border-radius: 999px; background: var(--forest); color: var(--ivory); font: 600 12.5px var(--sans); box-shadow: 0 6px 14px -6px rgba(15, 81, 50, 0.55); }
 .lil-gui .lil-controller.lil-function button .lil-name { color: inherit; }
@@ -175,7 +182,8 @@ canvas { display: block; width: 100vw; height: 100vh; touch-action: none; -webki
 .panel-divider span { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(196, 168, 122, 0), rgba(196, 168, 122, 0.8)); }
 .panel-divider span:last-child { transform: scaleX(-1); }
 .panel-divider i { width: 7px; height: 7px; border: 1.3px solid #c4a87a; transform: rotate(45deg); }
-/* section rows: icon, name, watercolour vignette, chevron */
+/* section rows: icon, name, a small painted picture on the right (transparent WebP, ~120 px tall), chevron.
+   decoratePanel sets style="background-image:url('./settings/<row>.webp')" on each .f-deco. */
 .lil-gui.calm-panel .lil-gui.calm-row { margin: 0 0 6px; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg, #fdfaf2, #f6efe0); border: 1px solid rgba(176, 152, 108, 0.24); box-shadow: 0 1px 0 #fff inset, 0 3px 8px -5px rgba(110, 85, 40, 0.38); }
 .lil-gui.calm-panel .lil-gui.calm-row > .lil-title { position: relative; display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 14px 0 12px; background: transparent; border: 0; font: 600 14px/1 var(--sans); color: #1f3328; }
 .lil-gui.calm-panel .lil-gui.calm-row > .lil-title::before { content: '' !important; order: 3; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; opacity: 0.7; transform: rotate(45deg); transition: transform 0.2s ease; }
@@ -226,6 +234,12 @@ body.playing #hint { opacity: 0 !important; }
 @keyframes game-strain { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(12deg); } }
 @keyframes game-shake { 0%, 100% { transform: translateX(0) scale(0.98); } 25% { transform: translateX(-2px) scale(0.98); } 75% { transform: translateX(2px) scale(0.98); } }
 
+/* while a game runs on a wide screen: the timeline folds (without saving that choice) and waits in the
+   bottom-right corner, and the game pill drops into the bottom row between it and the round buttons.
+   Below 1000 px there isn't room for all three, so the pill stays raised; phones keep their own bottom bar. */
+@media (min-width: 761px) { body.playing .timeline { left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; } }
+@media (min-width: 1000px) { body.playing .game-ui { bottom: max(14px, env(safe-area-inset-bottom)); } }
+
 /* result card */
 .game-card {
   position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(0.96); z-index: 33; display: none; opacity: 0;
@@ -261,6 +275,76 @@ body.playing #hint { opacity: 0 !important; }
 #loader.ready #ld-enter { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; animation: ld-breathe 2.4s ease-in-out 0.6s infinite; }
 @keyframes ld-breathe { 50% { box-shadow: 0 14px 34px -12px rgba(0, 30, 26, 0.6), 0 0 0 10px rgba(255, 253, 246, 0.14); } }
 
+/* ------------------------------------------------------------------ welcome (references/welcome.ts) */
+/* first visit: one serif line, then one small frosted card of choices, then Enter. Each row: an icon and a
+   one-word name on the left, a segmented control on the right. Two or three rows at most. */
+.welcome-setup { width: min(360px, 100%); box-sizing: border-box; display: flex; flex-direction: column; padding: 4px 6px; border-radius: 18px; font-family: var(--sans); text-align: left; }
+.ws-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 4px 7px 8px; }
+.ws-row + .ws-row { border-top: 1px solid var(--ws-line); }
+.ws-label { display: inline-flex; align-items: center; gap: 7px; font: 600 12.5px/1 var(--sans); white-space: nowrap; }
+.ws-label .ico { flex: none; opacity: 0.8; }
+.ws-seg { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--ws-track); }
+.ws-chip { height: 26px; padding: 0 10px; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap; background: transparent; font: 500 12px/1 var(--sans); color: inherit; opacity: 0.78; transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease; }
+.ws-chip:hover { opacity: 1; }
+.ws-chip.on { opacity: 1; font-weight: 600; background: var(--ws-on); color: var(--ws-on-ink); box-shadow: 0 1px 4px -1px rgba(0, 30, 26, 0.3); }
+.ws-line { margin: 0 0 18px; font: italic 400 16px/1.5 var(--serif); letter-spacing: 0.01em; }
+/* on the loading screen: frosted glass over the art; the line first, the card 0.35 s later */
+#loader .welcome-setup { --ws-line: rgba(255, 253, 246, 0.14); --ws-track: rgba(0, 30, 26, 0.22); --ws-on: #fffdf6; --ws-on-ink: #0e6b62; color: #fffdf6; background: rgba(255, 253, 246, 0.1); border: 1px solid rgba(255, 253, 246, 0.18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 18px 40px -22px rgba(0, 30, 26, 0.7); }
+#loader .ws-label .ico { color: #dff2b8; opacity: 1; }
+#loader .ws-chip:focus-visible { outline: 2px solid #dff2b8; outline-offset: 1px; }
+#loader .ws-line { color: rgba(255, 253, 246, 0.92); text-shadow: 0 1px 12px rgba(0, 40, 34, 0.5); }
+#loader.setup .welcome-setup, #loader.setup .ws-line { display: none; }
+#loader.setup.ready .ws-line { display: block; animation: ws-in 0.9s cubic-bezier(.2, .8, .2, 1) both; }
+#loader.setup.ready .welcome-setup { display: flex; animation: ws-in 0.7s cubic-bezier(.2, .8, .2, 1) 0.35s both; }
+#loader.setup.ready .ld-progress { display: none; }
+#loader.setup .ld-tag { margin-bottom: 20px; }
+#loader.setup #ld-enter { position: relative; bottom: auto; left: auto; margin-top: 20px; transform: translateY(8px); }
+#loader.setup.ready #ld-enter { transform: none; }
+@keyframes ws-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-height: 760px) { #loader.setup .ld-art { width: min(26vh, 200px); margin-bottom: 16px; } }
+@media (max-height: 560px) { #loader.setup .ld-art { display: none; } #loader.setup .ld-tag { margin-bottom: 14px; } }
+@media (max-width: 400px) { #loader.setup .ld-center { padding-left: 14px; padding-right: 14px; } .ws-chip { padding: 0 8px; } }
+/* replay: the same choices in a light card over the scene */
+.welcome-card { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(20, 40, 30, 0.28); opacity: 0; transition: opacity 0.25s ease; }
+.welcome-card.show { opacity: 1; }
+.wc-sheet { width: min(400px, 100%); box-sizing: border-box; padding: 24px 18px 18px; border-radius: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; background: #fbf8ef; box-shadow: var(--shadow-panel); transform: translateY(10px); transition: transform 0.3s cubic-bezier(.2, .8, .2, 1); }
+.welcome-card.show .wc-sheet { transform: none; }
+.wc-sheet h2 { margin: 0; font: 500 24px/1.1 var(--serif); color: #2e3a31; }
+.welcome-card .wc-sub { margin: 8px 0 16px; font-size: 15px; color: var(--ink-soft); }
+.welcome-card .welcome-setup { --ws-line: rgba(15, 81, 50, 0.08); --ws-track: rgba(15, 81, 50, 0.07); --ws-on: #fff; --ws-on-ink: var(--forest); color: var(--ink); background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(15, 81, 50, 0.08); }
+.welcome-card .ws-label .ico { color: var(--forest); }
+.welcome-card .ws-chip:focus-visible { outline: 2px solid var(--forest); outline-offset: 1px; }
+.wc-done { margin-top: 18px; min-height: 44px; padding: 0 26px; border: 0; border-radius: 999px; cursor: pointer; background: var(--forest); color: var(--ivory); font: 600 14px/1 var(--sans); }
+/* the way back in, at the foot of the tips card */
+.keys-again { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: -4px; padding: 6px 10px 6px 8px; border: 0; border-radius: 999px; cursor: pointer; background: rgba(15, 81, 50, 0.07); font: 600 12px/1 var(--sans); color: var(--forest); }
+.keys-again:hover { background: rgba(15, 81, 50, 0.13); }
+
+/* ------------------------------------------------------------------ journal / book tabs */
+/* serif tabs on one soft track, a 16 px icon before each name, a count after it ("Album · 14",
+   "Insects · 2/28"). One white pill glides between tabs; the chosen tab's icon turns forest.
+   Narrow screens scroll the tabs sideways and keep the chosen one in view. */
+.journal-tabs { position: relative; display: flex; gap: 4px; padding: 3px; width: max-content; max-width: calc(100% - 12px); overflow-x: auto; scrollbar-width: none; border-radius: 999px; background: rgba(46, 58, 49, 0.07); }
+.journal-tabs::-webkit-scrollbar { display: none; }
+.journal-tabs button { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; background: transparent; white-space: nowrap; font: 500 14px/1 var(--serif); color: #6b766e; transition: color 0.25s ease; }
+.journal-tabs button[aria-selected='true'] { color: #2e3a31; }
+.journal-tabs button .ico { flex: none; opacity: 0.8; }
+.journal-tabs button[aria-selected='true'] .ico { opacity: 1; color: var(--forest); }
+.journal-tab-pill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 999px; pointer-events: none; background: #fffdf6; box-shadow: 0 2px 6px -3px rgba(40, 50, 30, 0.4); transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.24, 1), width 0.34s cubic-bezier(0.22, 0.8, 0.24, 1); }
+@media (max-width: 600px) { .journal-tabs button { padding-left: 11px; padding-right: 11px; font-size: 13px; } }
+
+/* ------------------------------------------------------------------ collection: found card and plates */
+/* found card: a small engraved plate that drops in at the top centre; tap it to open the entry */
+.found-card { position: fixed; z-index: 35; left: 50%; top: max(14px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; max-width: min(380px, calc(100vw - 24px)); padding: 8px 18px 8px 10px; border: 0; border-radius: 4px 7px 5px 8px; cursor: pointer; text-align: left; background: linear-gradient(170deg, #fbf6e8, #f1e7cf); color: #2e3a31; font-family: var(--serif); box-shadow: 0 18px 40px -18px rgba(20, 40, 30, 0.6), inset 0 0 0 3px rgba(255, 252, 240, 0.7), inset 0 0 0 4px rgba(120, 100, 60, 0.18); opacity: 0; transform: translate(-50%, -16px); pointer-events: none; transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 0.8, 0.24, 1); }
+.found-card.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.found-card-pic { flex: none; width: 64px; height: 64px; }
+.found-card-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.found-card-kicker { font: 600 10px/1.2 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: #b8662a; }   /* "New to your collection" / "Seen again · 3 times" */
+.found-card-name { font: italic 500 19px/1.15 var(--serif); }
+.found-card-meta { font: italic 400 12px/1.3 var(--serif); color: #8a8f86; }   /* "No. 8 · Rare · 2 of 28 found" */
+/* the collection page: numbered plates in groups; one not found yet is its own silhouette */
+.ins-plate { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; }
+.ins-cell:not(.found) .ins-pic img { filter: brightness(0); opacity: 0.14; }
+
 /* ------------------------------------------------------------------ phones and small screens */
 @media (max-width: 600px), (pointer: coarse) {
   .lil-gui.lil-root.calm-panel { width: 286px; border-radius: 22px; }
@@ -276,6 +360,8 @@ body.playing #hint { opacity: 0 !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ld-art, .ld-art img { animation: none; }
+  .ld-art, .ld-art img, #loader.setup.ready .ws-line, #loader.setup.ready .welcome-setup { animation: none; }
+  .journal-tab-pill { transition: none; }
+  .found-card { transition: opacity 0.3s ease; transform: translate(-50%, 0); }
   .game-ui.pull .game-reel, .game-ui.fight .game-reel, .game-ui.fight .game-act, .game-ui.pull .game-bar i::after { animation-duration: 2s; }
 }

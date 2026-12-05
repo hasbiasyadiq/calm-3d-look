@@ -46,11 +46,12 @@ per-pass numbers; only on-device tests told the truth.
 
 ### Effects to switch off on phones
 - **Temporal AA**: its sub-pixel jitter shows as trembling leaves at phone resolutions.
-- **Depth of field**: without TAA it leaves dark specks on blurred foliage (and it costs a pass).
 - Foliage: lift the darkest leaf shade (`l = 0.3 + 0.7 * l`) so single shaded leaves don't read as
   black dots through gaps.
 
 ### Lighter work that looks the same
+- Depth of field: keep it (Low, Medium, High; not Potato) but with the lighter blur, 20 taps
+  instead of 36, so tap-to-focus still works. (Earlier versions switched it off.)
 - Ground grid at half density (a quarter of the triangles); fewer facets on rocks; ~35% fewer rings
   and ~30% fewer sides on bark tubes.
 - Sun shadow map every 3rd frame; reflection and caustics every other frame; ambient occlusion every

@@ -69,7 +69,8 @@
       "runtimeAbsorb": [0.963, 0.241, 0.318],
       "_runtimeNote": "what the formula gives in r187 (Color converts hex to linear). The shader's start value (0.46, 0.085, 0.12) in look.json is replaced by this at startup.",
       "scatterDay": [0.0027, 0.0963, 0.0818],
-      "_scatterNote": "deep colour (linear) * 0.9; then * (1 - 0.88 night) * (1 - 0.3 dusk) * (1 - 0.3 rain)",
+      "_scatterNote": "deep colour (linear) * 0.9; then * (1 - 0.88 night) * (1 - 0.3 dusk) * (1 - 0.3 rain) * season (1 - 0.25w + 0.08a, 1 - 0.3w - 0.06a, 1 - 0.1w - 0.2a), w = winter, a = autumn",
+      "ice": { "amount": "smoothstep(winter, 0.55, 0.95), eased 0.25/s in, 0.4/s out", "flattenNormal": 0.96, "clear": "under * 0.65 + (0.03, 0.07, 0.09)", "milky": [0.36, 0.45, 0.5], "frostMinMax": [0.38, 0.88], "crackColour": [0.7, 0.78, 0.82], "snowColour": [0.78, 0.82, 0.86], "ceilingFromBelow": [0.5, 0.62, 0.68], "frozenAbove": 0.4 },
       "scatterShadowMix": "uScatter * (0.35 + 0.65 * sunVisibility)"
     },
     "fresnel": { "f0": 0.02, "power": 5 },
